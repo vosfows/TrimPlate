@@ -9,7 +9,8 @@ describe('Welcome gate', () => {
     render(<App />);
     expect(screen.getByRole('heading', { name: /trimplate/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /continue on this device/i })).toBeInTheDocument();
-    expect(screen.getByText(/cloud sync not configured/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
   });
 
   it('continue on this device goes to onboarding wizard', () => {

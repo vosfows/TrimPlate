@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, Flame, PlusCircle, User } from 'lucide-react';
 import { LogFoodScreen } from './components/LogFoodScreen';
 import { MealPlanScreen } from './components/MealPlanScreen';
@@ -16,6 +16,8 @@ import {
   getRecentDaysSummary,
 } from './engine/foodLog';
 import { generateDailyMealPlan, swapMealInPlan } from './engine/mealPlanner';
+import { isSupabaseConfigured, supabase } from './lib/supabase';
+import { fetchRemoteState, pushRemoteState, resolveInitialSync } from './sync/userStateSync';
 import {
   formatDateKey,
   getLocalModeChosen,
@@ -53,6 +55,17 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
+  const [sessionUserId, setSessionUserId] = useState<string | null>(null);
+  const [syncStatus, setSyncStatus] = useState<string | null>(null);
+  const stateRef = useRef(state);
+  const skipPushRef = useRef(false);
+  const lastSyncedUserRef = useRef<string | null>(null);
+  const pushTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   useEffect(() => {
     saveAppState(state);
@@ -69,6 +82,83 @@ export default function App() {
     const timer = window.setTimeout(() => setToast(null), 2600);
     return () => window.clearTimeout(timer);
   }, [toast]);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let mounted = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      setAccountEmail(data.session?.user.email ?? null);
+      setSessionUserId(data.session?.user.id ?? null);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAccountEmail(session?.user.email ?? null);
+      setSessionUserId(session?.user.id ?? null);
+      if (!session) {
+        setSyncStatus(null);
+        lastSyncedUserRef.current = null;
+      }
+    });
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+
+  // Initial sync when a user signs in.
+  useEffect(() => {
+    const client = supabase;
+    if (!client || !sessionUserId) return;
+    if (lastSyncedUserRef.current === sessionUserId) return;
+    let cancelled = false;
+    (async () => {
+      setSyncStatus('Syncing...');
+      try {
+        const remote = await fetchRemoteState(client, sessionUserId);
+        if (cancelled) return;
+        const local = stateRef.current;
+        const { next, shouldPushLocal } = resolveInitialSync(local, remote);
+        lastSyncedUserRef.current = sessionUserId;
+        if (next !== local) {
+          skipPushRef.current = true;
+          setState(next);
+        }
+        if (shouldPushLocal) {
+          await pushRemoteState(client, sessionUserId, next);
+        }
+        if (!cancelled) setSyncStatus('Synced');
+      } catch {
+        if (!cancelled) setSyncStatus('Sync failed (using local data)');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionUserId]);
+
+  // Push local changes to cloud after initial sync.
+  useEffect(() => {
+    const client = supabase;
+    if (!client || !sessionUserId) return;
+    if (lastSyncedUserRef.current !== sessionUserId) return;
+    if (skipPushRef.current) {
+      skipPushRef.current = false;
+      return;
+    }
+    if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
+    pushTimerRef.current = window.setTimeout(async () => {
+      try {
+        setSyncStatus('Syncing...');
+        await pushRemoteState(client, sessionUserId, stateRef.current);
+        setSyncStatus('Synced');
+      } catch {
+        setSyncStatus('Sync failed (saved on this device)');
+      }
+    }, 800);
+    return () => {
+      if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
+    };
+  }, [state, sessionUserId]);
 
   const showToast = (message: string) => setToast(message);
 
@@ -317,9 +407,60 @@ export default function App() {
     setLocalMode(true);
   };
 
-  const handleAuthNotConfigured = async () => {
-    setAuthError('Cloud sync not configured. Add Supabase keys to enable sign-in.');
+  const handleSignIn = async (email: string, password: string) => {
+    if (!supabase) {
+      setAuthError('Cloud sync not configured. Add Supabase keys to enable sign-in.');
+      setAuthNotice(null);
+      return;
+    }
+    setAuthBusy(true);
+    setAuthError(null);
     setAuthNotice(null);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    setAuthBusy(false);
+    if (error) {
+      setAuthError(error.message);
+      return;
+    }
+    setAuthNotice('Signed in. Your data will sync to this account.');
+    setLocalModeChosen(true);
+    setLocalMode(true);
+  };
+
+  const handleSignUp = async (email: string, password: string) => {
+    if (!supabase) {
+      setAuthError('Cloud sync not configured. Add Supabase keys to enable sign-in.');
+      setAuthNotice(null);
+      return;
+    }
+    setAuthBusy(true);
+    setAuthError(null);
+    setAuthNotice(null);
+    const { data, error } = await supabase.auth.signUp({ email, password });
+    setAuthBusy(false);
+    if (error) {
+      setAuthError(error.message);
+      return;
+    }
+    if (!data.session) {
+      setAuthNotice('Check your email to confirm your account, then sign in.');
+      return;
+    }
+    setAuthNotice('Account created and signed in.');
+    setLocalModeChosen(true);
+    setLocalMode(true);
+  };
+
+  const handleSignOut = async () => {
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    setAccountEmail(null);
+    setSessionUserId(null);
+    setSyncStatus(null);
+    setAuthNotice(null);
+    setAuthError(null);
+    showToast('Signed out. Local data stays on this device.');
   };
 
   if (!profile && !localMode) {
@@ -328,9 +469,9 @@ export default function App() {
         <div className="app-shell">
           <WelcomeScreen
             onContinueLocal={handleContinueLocal}
-            onSignIn={handleAuthNotConfigured}
-            onSignUp={handleAuthNotConfigured}
-            authConfigured={false}
+            onSignIn={handleSignIn}
+            onSignUp={handleSignUp}
+            authConfigured={isSupabaseConfigured}
             authBusy={authBusy}
             authError={authError}
             authNotice={authNotice}
@@ -408,6 +549,10 @@ export default function App() {
               nutritionPlan={nutritionPlan}
               recentDays={recentDays}
               weightHistory={state.weightHistory}
+              accountEmail={accountEmail}
+              authConfigured={isSupabaseConfigured}
+              syncStatus={syncStatus}
+              onSignOut={handleSignOut}
               onSaveProfile={handleSaveProfile}
               onLogWeight={handleLogWeight}
             />

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ChevronDown, Plus, Save, Scale, TrendingDown, X } from 'lucide-react';
+import { Check, ChevronDown, Cloud, LogOut, Plus, Save, Scale, TrendingDown, UserRound, X } from 'lucide-react';
 import {
   ALLERGY_OPTIONS,
   DIET_OPTIONS,
@@ -11,6 +11,7 @@ import {
 import { validateProfile } from '../engine/calorieCalculator';
 import type { DayCalorieSummary } from '../engine/foodLog';
 import { parseDateKey } from '../storage/appStorage';
+import { InstallAppButton } from './InstallAppButton';
 import { Select } from './Select';
 import type {
   Allergy,
@@ -24,6 +25,10 @@ interface ProfileScreenProps {
   nutritionPlan: NutritionPlan;
   recentDays: DayCalorieSummary[];
   weightHistory: WeightLogEntry[];
+  accountEmail: string | null;
+  authConfigured: boolean;
+  syncStatus: string | null;
+  onSignOut: () => void;
   onSaveProfile: (updated: UserProfile) => void;
   onLogWeight: (weightKg: number) => void;
 }
@@ -33,6 +38,10 @@ export function ProfileScreen({
   nutritionPlan,
   recentDays,
   weightHistory,
+  accountEmail,
+  authConfigured,
+  syncStatus,
+  onSignOut,
   onSaveProfile,
   onLogWeight,
 }: ProfileScreenProps) {
@@ -112,6 +121,43 @@ export function ProfileScreen({
             Keep your measurements updated for accurate targets
           </p>
         </div>
+      </div>
+
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="section-heading" style={{ margin: 0 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <UserRound size={17} color="var(--primary)" />
+            Account &amp; Sync
+          </span>
+          {accountEmail ? <span className="badge badge-primary">Signed in</span> : <span className="badge">Local only</span>}
+        </div>
+
+        {accountEmail ? (
+          <>
+            <div className="card-subtle" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <Cloud size={18} color="var(--primary)" />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 700, fontSize: '0.9rem', overflowWrap: 'anywhere' }}>{accountEmail}</div>
+                <div className="field-hint">{syncStatus || 'Cloud sync is enabled for this account.'}</div>
+              </div>
+            </div>
+            <button type="button" className="btn btn-secondary" onClick={onSignOut}>
+              <LogOut size={16} />
+              Sign out
+            </button>
+          </>
+        ) : (
+          <div className="card-subtle" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Not signed in</div>
+            <div className="field-hint">
+              {authConfigured
+                ? 'Use the welcome screen to sign in, or continue using TrimPlate on this device. Your local data stays here.'
+                : 'Cloud sync not configured. Add Supabase keys to enable sign-in. Your data is saved on this device.'}
+            </div>
+          </div>
+        )}
+
+        <InstallAppButton />
       </div>
 
       {/* Weight goal summary & quick check-in */}

@@ -1,37 +1,72 @@
-# TrimPlate — Weight-Loss Meal Planner & Calorie Tracker (Android)
+# TrimPlate
 
-TrimPlate is a personal Android weight-loss app built with **React, TypeScript, Vite, and Capacitor**.
+TrimPlate is a mobile-first meal planner and calorie tracker (React + Vite + TypeScript). It works offline as a PWA and can optionally sync to Supabase when you sign in.
 
-## Features
+## What it does
 
-- **Personalized Profile & Calorie Engine**: Captures age, gender, height, current weight, target weight, work activity level, exercise frequency, food allergies (including custom ingredients), diet style, and weight-loss pace. Computes BMR (Mifflin-St Jeor), TDEE, safe calorie deficit (with minimum daily safety floors), macro targets, and estimated weeks to your target weight.
-- **Allergy-Safe Daily Meal Plan**: Generates a balanced daily meal plan (Breakfast, Lunch, Dinner, and optional Snack) scaled to match your calorie target while strictly excluding all selected and custom allergies. Swap individual meals, shuffle the whole day, or tap **I Ate This** to log a meal straight into your daily calorie count.
-- **Fast Food Logging & Automatic Daily Totals**: Search 60+ built-in everyday foods & drinks with serving multipliers, or add any custom food/meal (saved to **My Foods** for faster reuse). Automatically computes total daily calories, remaining/over-budget calories, macros, slot subtotals, and a 7-day calorie history.
-- **Offline-First Local Storage**: All profile settings, daily logs, custom foods, weight check-ins, and water intake persist locally on your device.
+- Personalized daily calorie target (BMR/TDEE/goal pace)
+- Daily meal plan suggestions (allergy-aware) + swap/shuffle
+- Food logging (catalog + custom + nutrition-label scan via OCR)
+- Weight check-ins and 7-day calorie history
+- Works on-device (local storage) by default
+- Optional account sign-in + cloud sync (Supabase)
+- Installable PWA (offline app shell)
 
-## Quick Start
+## Run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open `http://localhost:5173` on your PC, or open the Network URL printed by Vite on your Android phone over Wi-Fi and tap **Add to Home screen** in Chrome to use it immediately like an installed app.
+Open the local URL Vite prints (usually http://localhost:5173).
 
-## Building an Android APK
+## Build / test
 
-The native Android project is already generated in `android/`.
+```bash
+npm test
+npm run build
+npm run preview
+```
 
-1. Install **Android Studio** (includes the Android SDK and Gradle toolchain).
-2. Whenever you edit the app, rebuild and sync web assets into the Android project:
-   ```bash
-   npm run cap:sync
-   ```
-3. Open the `android/` folder in Android Studio, connect your Android phone (or launch an emulator), and click **Run** or **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
+## PWA
 
-## Scripts
+- The app ships a web manifest and a service worker (via `vite-plugin-pwa`).
+- After a production build/deploy, supported browsers can install it ("Install app" on the Profile screen, or the browser install UI).
+- Data is stored locally on the device unless you sign in.
 
-- `npm run dev` — Start local development server (accessible on local Wi-Fi via `--host`)
-- `npm test` — Run the Vitest unit & UI integration test suite
-- `npm run build` — Type-check with TypeScript and build production assets to `dist/`
-- `npm run cap:sync` — Build production assets and sync them into `android/`
+## Optional: Supabase sign-in + cloud sync
+
+The app works fully without Supabase. To enable sign-in/sync:
+
+1. Create a Supabase project.
+2. In the Supabase SQL editor, run `supabase/schema.sql` (creates the `user_state` table + RLS policies).
+3. In Authentication settings, enable Email/Password sign-in (and decide whether email confirmation is required).
+4. Copy `.env.example` to `.env.local` and set:
+
+```bash
+VITE_SUPABASE_URL=your_project_url
+VITE_SUPABASE_ANON_KEY=your_anon_key
+```
+
+5. Restart the dev server.
+
+For Vercel, add the same two env vars in Project Settings -> Environment Variables, then redeploy.
+
+**Security note:** only use the anon/public key in the client. Never put a service-role key in `.env` or Vercel env vars for this app.
+
+## Android (Capacitor)
+
+```bash
+npm run cap:sync
+npm run cap:android
+```
+
+Build a debug APK (Windows, requires Android SDK + JDK):
+
+```powershell
+cd android
+.\gradlew.bat assembleDebug
+```
+
+APK output: `android/app/build/outputs/apk/debug/app-debug.apk`
