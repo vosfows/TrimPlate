@@ -1,7 +1,8 @@
-import type { AppState } from '../types/nutrition';
+﻿import type { AppState } from '../types/nutrition';
 
 export const STORAGE_KEY = 'trimplate_state_v1';
 export const STATE_VERSION = 1;
+export const LOCAL_MODE_KEY = 'trimplate_local_mode_v1';
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -87,6 +88,27 @@ export function saveAppState(state: AppState, storage?: StorageLike): void {
     store.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Ignore storage quota errors in restricted environments.
+  }
+}
+
+export function getLocalModeChosen(storage?: StorageLike): boolean {
+  const store = resolveStorage(storage);
+  if (!store) return false;
+  try {
+    return store.getItem(LOCAL_MODE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setLocalModeChosen(value: boolean, storage?: StorageLike): void {
+  const store = resolveStorage(storage);
+  if (!store) return;
+  try {
+    if (value) store.setItem(LOCAL_MODE_KEY, '1');
+    else store.removeItem(LOCAL_MODE_KEY);
+  } catch {
+    // ignore
   }
 }
 

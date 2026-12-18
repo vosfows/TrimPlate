@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Flame, PlusCircle, User } from 'lucide-react';
 import { LogFoodScreen } from './components/LogFoodScreen';
 import { MealPlanScreen } from './components/MealPlanScreen';
 import { OnboardingWizard } from './components/OnboardingWizard';
 import { ProfileScreen } from './components/ProfileScreen';
 import { TodayScreen } from './components/TodayScreen';
+import { WelcomeScreen } from './components/WelcomeScreen';
 import { calculateNutritionPlan } from './engine/calorieCalculator';
 import {
   computeDailyProgress,
@@ -17,8 +18,10 @@ import {
 import { generateDailyMealPlan, swapMealInPlan } from './engine/mealPlanner';
 import {
   formatDateKey,
+  getLocalModeChosen,
   loadAppState,
   saveAppState,
+  setLocalModeChosen,
   shiftDateKey,
 } from './storage/appStorage';
 import type {
@@ -42,10 +45,14 @@ function inferMealSlotByTime(): MealSlot {
 export default function App() {
   const todayKey = useMemo(() => formatDateKey(new Date()), []);
   const [state, setState] = useState<AppState>(() => loadAppState());
+  const [localMode, setLocalMode] = useState<boolean>(() => getLocalModeChosen());
   const [activeTab, setActiveTab] = useState<TabKey>('today');
   const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
   const [logSlot, setLogSlot] = useState<MealSlot>(() => inferMealSlotByTime());
   const [toast, setToast] = useState<string | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   useEffect(() => {
     saveAppState(state);
@@ -304,6 +311,34 @@ export default function App() {
       };
     });
   };
+
+  const handleContinueLocal = () => {
+    setLocalModeChosen(true);
+    setLocalMode(true);
+  };
+
+  const handleAuthNotConfigured = async () => {
+    setAuthError('Cloud sync not configured. Add Supabase keys to enable sign-in.');
+    setAuthNotice(null);
+  };
+
+  if (!profile && !localMode) {
+    return (
+      <div className="app-viewport">
+        <div className="app-shell">
+          <WelcomeScreen
+            onContinueLocal={handleContinueLocal}
+            onSignIn={handleAuthNotConfigured}
+            onSignUp={handleAuthNotConfigured}
+            authConfigured={false}
+            authBusy={authBusy}
+            authError={authError}
+            authNotice={authNotice}
+          />
+        </div>
+      </div>
+    );
+  }
 
   if (!profile || !nutritionPlan || !activeMealPlan || !dailyProgress) {
     return (

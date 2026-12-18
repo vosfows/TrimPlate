@@ -10,6 +10,9 @@ describe('TrimPlate App end-to-end user flows', () => {
   it('guides a new user through profile setup, generates an allergy-safe meal plan, and computes daily calories as food is logged', () => {
     render(<App />);
 
+    // Welcome screen
+    fireEvent.click(screen.getByRole('button', { name: /continue on this device/i }));
+
     // Step 1: Basics
     expect(screen.getByText(/Welcome to TrimPlate/i)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/Your name/i), {
