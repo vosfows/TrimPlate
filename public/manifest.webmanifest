@@ -1,18 +1,35 @@
 {
-  "name": "TrimPlate — Weight Loss & Meal Planner",
+  "name": "TrimPlate - Weight Loss & Meal Planner",
   "short_name": "TrimPlate",
-  "description": "Personalized daily meal planning and calorie tracking for Android.",
+  "description": "Personalized daily meal planning and calorie tracking.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#F5F7F4",
   "theme_color": "#1B7F5A",
   "orientation": "portrait",
   "icons": [
     {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
