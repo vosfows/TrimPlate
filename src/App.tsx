@@ -58,6 +58,7 @@ export default function App() {
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const [sessionUserId, setSessionUserId] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
+  const [initialCloudSyncDone, setInitialCloudSyncDone] = useState(false);
   const stateRef = useRef(state);
   const skipPushRef = useRef(false);
   const lastSyncedUserRef = useRef<string | null>(null);
@@ -97,6 +98,7 @@ export default function App() {
       if (!session) {
         setSyncStatus(null);
         lastSyncedUserRef.current = null;
+        setInitialCloudSyncDone(false);
       }
     });
     return () => {
@@ -108,8 +110,14 @@ export default function App() {
   // Initial sync when a user signs in.
   useEffect(() => {
     const client = supabase;
-    if (!client || !sessionUserId) return;
-    if (lastSyncedUserRef.current === sessionUserId) return;
+    if (!client || !sessionUserId) {
+      setInitialCloudSyncDone(false);
+      return;
+    }
+    if (lastSyncedUserRef.current === sessionUserId) {
+      setInitialCloudSyncDone(true);
+      return;
+    }
     let cancelled = false;
     (async () => {
       setSyncStatus('Syncing...');
@@ -126,9 +134,15 @@ export default function App() {
         if (shouldPushLocal) {
           await pushRemoteState(client, sessionUserId, next);
         }
-        if (!cancelled) setSyncStatus('Synced');
+        if (!cancelled) {
+          setSyncStatus('Synced');
+          setInitialCloudSyncDone(true);
+        }
       } catch {
-        if (!cancelled) setSyncStatus('Sync failed (using local data)');
+        if (!cancelled) {
+          setSyncStatus('Sync failed (using local data)');
+          setInitialCloudSyncDone(true);
+        }
       }
     })();
     return () => {
@@ -458,6 +472,8 @@ export default function App() {
     setAccountEmail(null);
     setSessionUserId(null);
     setSyncStatus(null);
+    setInitialCloudSyncDone(false);
+    lastSyncedUserRef.current = null;
     setAuthNotice(null);
     setAuthError(null);
     showToast('Signed out. Local data stays on this device.');
@@ -476,6 +492,24 @@ export default function App() {
             authError={authError}
             authNotice={authNotice}
           />
+        </div>
+      </div>
+    );
+  }
+
+  if (sessionUserId && !initialCloudSyncDone && !profile) {
+    return (
+      <div className="app-viewport">
+        <div className="app-shell" style={{ justifyContent: 'center', padding: 24 }}>
+          <div className="card" style={{ textAlign: 'center', padding: 28 }}>
+            <div className="welcome-mark" style={{ margin: '0 auto 12px' }} aria-hidden="true">
+              <span style={{ fontSize: 24 }}>??</span>
+            </div>
+            <h2 style={{ margin: 0, fontSize: '1.2rem' }}>Loading your account</h2>
+            <p className="screen-subtitle" style={{ marginTop: 8 }}>
+              {syncStatus || 'Syncing your TrimPlate data...'}
+            </p>
+          </div>
         </div>
       </div>
     );
