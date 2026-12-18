@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">TrimPlate</string>
+    <string name="title_activity_main">TrimPlate</string>
+    <string name="package_name">com.trimplate.app</string>
+    <string name="custom_url_scheme">com.trimplate.app</string>
+</resources>
