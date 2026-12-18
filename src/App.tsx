@@ -586,6 +586,11 @@ export default function App() {
               accountEmail={accountEmail}
               authConfigured={isSupabaseConfigured}
               syncStatus={syncStatus}
+              authBusy={authBusy}
+              authError={authError}
+              authNotice={authNotice}
+              onSignIn={handleSignIn}
+              onSignUp={handleSignUp}
               onSignOut={handleSignOut}
               onSaveProfile={handleSaveProfile}
               onLogWeight={handleLogWeight}

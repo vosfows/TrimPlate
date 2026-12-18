@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ChevronDown, Cloud, LogOut, Plus, Save, Scale, TrendingDown, UserRound, X } from 'lucide-react';
+import { Check, ChevronDown, Cloud, LogIn, LogOut, Mail, Plus, Save, Scale, TrendingDown, UserPlus, UserRound, X } from 'lucide-react';
 import {
   ALLERGY_OPTIONS,
   DIET_OPTIONS,
@@ -28,11 +28,61 @@ interface ProfileScreenProps {
   accountEmail: string | null;
   authConfigured: boolean;
   syncStatus: string | null;
+  authBusy: boolean;
+  authError: string | null;
+  authNotice: string | null;
+  onSignIn: (email: string, password: string) => Promise<void> | void;
+  onSignUp: (email: string, password: string) => Promise<void> | void;
   onSignOut: () => void;
   onSaveProfile: (updated: UserProfile) => void;
   onLogWeight: (weightKg: number) => void;
 }
 
+
+function InlineAuthForm({
+  authBusy,
+  authError,
+  authNotice,
+  onSignIn,
+  onSignUp,
+}: {
+  authBusy: boolean;
+  authError: string | null;
+  authNotice: string | null;
+  onSignIn: (email: string, password: string) => Promise<void> | void;
+  onSignUp: (email: string, password: string) => Promise<void> | void;
+}) {
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (authBusy) return;
+    if (mode === 'signin') await onSignIn(email.trim(), password);
+    else await onSignUp(email.trim(), password);
+  };
+
+  return (
+    <form className="card-subtle" style={{ display: 'flex', flexDirection: 'column', gap: 10 }} onSubmit={submit}>
+      <div className="segmented">
+        <button type="button" className={mode === 'signin' ? 'active' : ''} onClick={() => setMode('signin')}>Sign in</button>
+        <button type="button" className={mode === 'signup' ? 'active' : ''} onClick={() => setMode('signup')}>Create account</button>
+      </div>
+      {authError && <div className="error-box">{authError}</div>}
+      {authNotice && <div className="field-hint" style={{ color: 'var(--primary-dark)' }}>{authNotice}</div>}
+      <div className="search-box">
+        <Mail size={16} />
+        <input className="input" type="email" placeholder="Email" aria-label="Account email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={authBusy} />
+      </div>
+      <input className="input" type="password" placeholder="Password (min 6 chars)" aria-label="Account password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={authBusy} />
+      <button type="submit" className="btn btn-primary" disabled={authBusy || !email.trim() || password.length < 6}>
+        {mode === 'signin' ? <LogIn size={16} /> : <UserPlus size={16} />}
+        {authBusy ? 'Please wait...' : mode === 'signin' ? 'Sign in' : 'Create account'}
+      </button>
+    </form>
+  );
+}
 export function ProfileScreen({
   profile,
   nutritionPlan,
@@ -41,6 +91,11 @@ export function ProfileScreen({
   accountEmail,
   authConfigured,
   syncStatus,
+  authBusy,
+  authError,
+  authNotice,
+  onSignIn,
+  onSignUp,
   onSignOut,
   onSaveProfile,
   onLogWeight,
@@ -147,13 +202,16 @@ export function ProfileScreen({
             </button>
           </>
         ) : (
-          <div className="card-subtle" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Not signed in</div>
-            <div className="field-hint">
-              {authConfigured
-                ? 'Use the welcome screen to sign in, or continue using TrimPlate on this device. Your local data stays here.'
-                : 'Cloud sync not configured. Add Supabase keys to enable sign-in. Your data is saved on this device.'}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="card-subtle" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Not signed in</div>
+              <div className="field-hint">
+                {authConfigured
+                  ? 'Sign in to sync your data across devices. Your local data stays on this device until you choose to sign in.'
+                  : 'Cloud sync not configured. Add Supabase keys to enable sign-in. Your data is saved on this device.'}
+              </div>
             </div>
+            {authConfigured && <InlineAuthForm authBusy={authBusy} authError={authError} authNotice={authNotice} onSignIn={onSignIn} onSignUp={onSignUp} />}
           </div>
         )}
 
