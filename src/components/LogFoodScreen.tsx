@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Camera, Check, Loader2, Plus, ScanLine, Search, Sparkles } from 'lucide-react';
+import { Camera, Check, Clock, Loader2, Plus, ScanLine, Search, Sparkles } from 'lucide-react';
 import { FOOD_CATALOG } from '../data/foods';
 import { MEAL_SLOT_META } from '../data/profileOptions';
 import { searchFoods } from '../engine/foodLog';
@@ -13,6 +13,7 @@ import type {
 interface LogFoodScreenProps {
   initialSlot: MealSlot;
   customFoods: FoodCatalogItem[];
+  recentFoods?: FoodCatalogItem[];
   todayCalories: number;
   targetCalories: number;
   onLogCatalogFood: (
@@ -50,6 +51,7 @@ const QUICK_QUANTITIES = [0.5, 1, 1.5, 2];
 export function LogFoodScreen({
   initialSlot,
   customFoods,
+  recentFoods = [],
   todayCalories,
   targetCalories,
   onLogCatalogFood,
@@ -277,6 +279,31 @@ export function LogFoodScreen({
               </button>
             ))}
           </div>
+
+          {!query.trim() && category === 'All' && recentFoods.length > 0 && !selectedFood && (
+            <div className="field-group">
+              <span className="field-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <Clock size={14} color="var(--primary)" />
+                Recently Logged
+              </span>
+              <div className="scroll-chips">
+                {recentFoods.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="chip"
+                    style={{ flexShrink: 0 }}
+                    onClick={() => {
+                      setSelectedFood(item);
+                      setQuantity(1);
+                    }}
+                  >
+                    {item.name} · {item.calories} kcal
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {selectedFood && (
             <div

@@ -10,7 +10,9 @@ describe('Welcome gate', () => {
     expect(screen.getByRole('heading', { name: /trimplate/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /continue on this device/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+    const passwordInput = screen.getByLabelText(/^password$/i);
+    expect(passwordInput).toHaveAttribute('type', 'password');
+    expect(screen.getByRole('button', { name: /show password/i })).toBeInTheDocument();
   });
 
   it('continue on this device goes to onboarding wizard', () => {

@@ -1048,3 +1048,33 @@ select {
   flex-direction: column;
   gap: 12px;
 }
+.password-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.password-box .input {
+  padding-right: 44px;
+}
+.password-toggle-btn {
+  position: absolute;
+  right: 6px;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.password-toggle-btn:hover:not(:disabled) {
+  background: var(--card-subtle);
+  color: var(--text);
+}
+.password-toggle-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

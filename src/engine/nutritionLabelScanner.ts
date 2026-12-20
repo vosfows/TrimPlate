@@ -396,7 +396,7 @@ export function parseNutritionLabelText(rawText: string): ParsedNutritionLabel {
       if (!/\bfat\b/i.test(line)) continue;
       if (/(?:saturated|trans|polyunsaturated|monounsaturated|poly|mono)\s*fat/i.test(line)) continue;
       if (/calories\s+from\s+fat/i.test(line)) continue;
-      const values = extractLabeledNumbers(linesArr.join('\n'), [/\bfat\b/i]);
+      const values = extractLabeledNumbers(linesArr.slice(i, i + 2).join('\n'), [/\bfat\b/i]);
       if (values.length > 0) {
         fatG = preferPerServing && values.length >= 2 ? values[values.length - 1] : values[0];
       }

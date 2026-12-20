@@ -1,5 +1,5 @@
 ﻿import { useState } from 'react';
-import { Leaf, LogIn, Mail, ShieldCheck, Smartphone, UserPlus } from 'lucide-react';
+import { Eye, EyeOff, Leaf, LogIn, Mail, ShieldCheck, Smartphone, UserPlus } from 'lucide-react';
 
 interface WelcomeScreenProps {
   onContinueLocal: () => void;
@@ -23,6 +23,7 @@ export function WelcomeScreen({
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,16 +105,28 @@ export function WelcomeScreen({
 
         <div className="field-group">
           <label className="field-label" htmlFor="auth-password">Password</label>
-          <input
-            id="auth-password"
-            className="input"
-            type="password"
-            autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-            placeholder="At least 6 characters"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            disabled={!authConfigured || authBusy}
-          />
+          <div className="password-box">
+            <input
+              id="auth-password"
+              className="input"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+              placeholder="At least 6 characters"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={!authConfigured || authBusy}
+            />
+            <button
+              type="button"
+              className="password-toggle-btn"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword((v) => !v)}
+              disabled={!authConfigured || authBusy}
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
         </div>
 
         <button

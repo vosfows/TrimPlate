@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Check, ChevronDown, Cloud, LogIn, LogOut, Mail, Plus, Save, Scale, TrendingDown, UserPlus, UserRound, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, Cloud, Download, Eye, EyeOff, LogIn, LogOut, Mail, Plus, Save, Scale, TrendingDown, Upload, UserPlus, UserRound, X } from 'lucide-react';
 import {
   ALLERGY_OPTIONS,
   DIET_OPTIONS,
@@ -13,6 +13,7 @@ import type { DayCalorieSummary } from '../engine/foodLog';
 import { parseDateKey } from '../storage/appStorage';
 import { InstallAppButton } from './InstallAppButton';
 import { Select } from './Select';
+import { WeightTrendChart } from './WeightTrendChart';
 import type {
   Allergy,
   NutritionPlan,
@@ -36,6 +37,8 @@ interface ProfileScreenProps {
   onSignOut: () => void;
   onSaveProfile: (updated: UserProfile) => void;
   onLogWeight: (weightKg: number) => void;
+  onExportBackup?: () => void;
+  onImportBackup?: (jsonText: string) => void;
 }
 
 
@@ -55,6 +58,7 @@ function InlineAuthForm({
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,7 +79,27 @@ function InlineAuthForm({
         <Mail size={16} />
         <input className="input" type="email" placeholder="Email" aria-label="Account email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={authBusy} />
       </div>
-      <input className="input" type="password" placeholder="Password (min 6 chars)" aria-label="Account password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={authBusy} />
+      <div className="password-box">
+        <input
+          className="input"
+          type={showPassword ? 'text' : 'password'}
+          placeholder="Password (min 6 chars)"
+          aria-label="Account password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          disabled={authBusy}
+        />
+        <button
+          type="button"
+          className="password-toggle-btn"
+          aria-label={showPassword ? 'Hide password' : 'Show password'}
+          aria-pressed={showPassword}
+          onClick={() => setShowPassword((v) => !v)}
+          disabled={authBusy}
+        >
+          {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+        </button>
+      </div>
       <button type="submit" className="btn btn-primary" disabled={authBusy || !email.trim() || password.length < 6}>
         {mode === 'signin' ? <LogIn size={16} /> : <UserPlus size={16} />}
         {authBusy ? 'Please wait...' : mode === 'signin' ? 'Sign in' : 'Create account'}
@@ -99,6 +123,8 @@ export function ProfileScreen({
   onSignOut,
   onSaveProfile,
   onLogWeight,
+  onExportBackup,
+  onImportBackup,
 }: ProfileScreenProps) {
   const [draft, setDraft] = useState<UserProfile>(profile);
   const [customAllergyInput, setCustomAllergyInput] = useState('');
@@ -106,6 +132,12 @@ export function ProfileScreen({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [showFormula, setShowFormula] = useState(false);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setDraft(profile);
+    setWeightInput(String(profile.currentWeightKg));
+  }, [profile]);
 
   const kgToGoal = Number(
     (profile.currentWeightKg - profile.targetWeightKg).toFixed(1)
@@ -216,6 +248,46 @@ export function ProfileScreen({
         )}
 
         <InstallAppButton />
+
+        {(onExportBackup || onImportBackup) && (
+          <div className="input-row">
+            {onExportBackup && (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={onExportBackup}
+              >
+                <Download size={15} />
+                Export Backup
+              </button>
+            )}
+            {onImportBackup && (
+              <>
+                <input
+                  ref={importInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  style={{ display: 'none' }}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const text = await file.text();
+                    onImportBackup(text);
+                    e.target.value = '';
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => importInputRef.current?.click()}
+                >
+                  <Upload size={15} />
+                  Import Backup
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Weight goal summary & quick check-in */}
@@ -280,6 +352,11 @@ export function ProfileScreen({
             Check-In
           </button>
         </div>
+
+        <WeightTrendChart
+          entries={weightHistory}
+          targetWeightKg={profile.targetWeightKg}
+        />
 
         {weightHistory.length > 0 && (
           <div className="field-hint">

@@ -4,10 +4,13 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Copy,
   Droplets,
   Minus,
+  Pencil,
   Plus,
   Trash2,
+  X,
 } from 'lucide-react';
 import { MEAL_SLOT_META } from '../data/profileOptions';
 import { parseDateKey } from '../storage/appStorage';
@@ -35,7 +38,13 @@ interface TodayScreenProps {
   waterGlasses: number;
   onAdjustWater: (delta: number) => void;
   onLogPlannedMeal: (planned: PlannedMeal) => void;
+  onUpdateLogEntry: (
+    id: string,
+    updates: { quantity: number; mealSlot: MealSlot }
+  ) => void;
   onDeleteLogEntry: (id: string) => void;
+  hasYesterdayLogs: boolean;
+  onCopyYesterday: () => void;
   onOpenLogFood: (slot?: MealSlot) => void;
   onOpenMealPlan: () => void;
 }
@@ -67,17 +76,40 @@ export function TodayScreen({
   waterGlasses,
   onAdjustWater,
   onLogPlannedMeal,
+  onUpdateLogEntry,
   onDeleteLogEntry,
+  hasYesterdayLogs,
+  onCopyYesterday,
   onOpenLogFood,
   onOpenMealPlan,
 }: TodayScreenProps) {
   const [planOpen, setPlanOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editQty, setEditQty] = useState('1');
+  const [editSlot, setEditSlot] = useState<MealSlot>('breakfast');
   const [openSlots, setOpenSlots] = useState<Record<MealSlot, boolean>>({
     breakfast: true,
     lunch: true,
     dinner: true,
     snack: false,
   });
+
+  const startEdit = (entry: {
+    id: string;
+    quantity: number;
+    mealSlot: MealSlot;
+  }) => {
+    setEditingId(entry.id);
+    setEditQty(String(entry.quantity));
+    setEditSlot(entry.mealSlot);
+  };
+
+  const commitEdit = (id: string) => {
+    const parsed = Number(editQty);
+    if (!Number.isFinite(parsed) || parsed <= 0) return;
+    onUpdateLogEntry(id, { quantity: parsed, mealSlot: editSlot });
+    setEditingId(null);
+  };
 
   const loggedMealIds = new Set(
     SLOTS_ORDER.flatMap((slot) =>
@@ -359,9 +391,22 @@ export function TodayScreen({
       <div>
         <div className="section-heading">
           <span>What You Ate ({dailyTotals.itemCount} items)</span>
-          <span style={{ fontSize: '0.85rem', color: 'var(--primary-dark)' }}>
-            {dailyTotals.calories} kcal total
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {hasYesterdayLogs && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={onCopyYesterday}
+                style={{ fontSize: '0.78rem', padding: '4px 8px' }}
+              >
+                <Copy size={13} />
+                Copy Yesterday
+              </button>
+            )}
+            <span style={{ fontSize: '0.85rem', color: 'var(--primary-dark)' }}>
+              {dailyTotals.calories} kcal total
+            </span>
+          </div>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -409,38 +454,98 @@ export function TodayScreen({
                       <div className="field-hint" style={{ paddingTop: 4 }}>Nothing logged yet</div>
                     ) : (
                       <div>
-                        {group.items.map((entry) => (
-                          <div key={entry.id} className="log-item-row">
-                            <div style={{ minWidth: 0 }}>
-                              <div className="log-item-title">{entry.name}</div>
-                              <div className="log-item-sub">
-                                {entry.quantity}× {entry.servingLabel} · P{' '}
-                                {entry.proteinG}g · C {entry.carbsG}g · F{' '}
-                                {entry.fatG}g
-                              </div>
+                        {group.items.map((entry) => {
+                          const isEditing = editingId === entry.id;
+                          return (
+                            <div key={entry.id} className="log-item-row" style={isEditing ? { flexDirection: 'column', alignItems: 'stretch' } : undefined}>
+                              {isEditing ? (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                  <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{entry.name}</div>
+                                  <div className="input-row">
+                                    <input
+                                      className="input"
+                                      type="number"
+                                      step="0.25"
+                                      min="0.25"
+                                      aria-label={`Edit servings for ${entry.name}`}
+                                      value={editQty}
+                                      onChange={(e) => setEditQty(e.target.value)}
+                                    />
+                                    <select
+                                      className="input"
+                                      aria-label={`Edit meal slot for ${entry.name}`}
+                                      value={editSlot}
+                                      onChange={(e) => setEditSlot(e.target.value as MealSlot)}
+                                    >
+                                      {SLOTS_ORDER.map((s) => (
+                                        <option key={s} value={s}>
+                                          {MEAL_SLOT_META[s].label}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                  <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                                    <button
+                                      type="button"
+                                      className="btn btn-outline btn-sm"
+                                      onClick={() => setEditingId(null)}
+                                    >
+                                      <X size={14} />
+                                      Cancel
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn btn-primary btn-sm"
+                                      onClick={() => commitEdit(entry.id)}
+                                    >
+                                      <Check size={14} />
+                                      Save
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <>
+                                  <div style={{ minWidth: 0 }}>
+                                    <div className="log-item-title">{entry.name}</div>
+                                    <div className="log-item-sub">
+                                      {entry.quantity}× {entry.servingLabel} · P{' '}
+                                      {entry.proteinG}g · C {entry.carbsG}g · F{' '}
+                                      {entry.fatG}g
+                                    </div>
+                                  </div>
+                                  <div
+                                    style={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: 6,
+                                      flexShrink: 0,
+                                    }}
+                                  >
+                                    <span style={{ fontWeight: 800, fontSize: '0.92rem', marginRight: 2 }}>
+                                      {entry.calories} kcal
+                                    </span>
+                                    <button
+                                      type="button"
+                                      className="icon-btn"
+                                      aria-label={`Edit ${entry.name}`}
+                                      onClick={() => startEdit(entry)}
+                                    >
+                                      <Pencil size={14} />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="icon-btn"
+                                      aria-label={`Delete ${entry.name}`}
+                                      onClick={() => onDeleteLogEntry(entry.id)}
+                                    >
+                                      <Trash2 size={15} />
+                                    </button>
+                                  </div>
+                                </>
+                              )}
                             </div>
-                            <div
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 10,
-                                flexShrink: 0,
-                              }}
-                            >
-                              <span style={{ fontWeight: 800, fontSize: '0.92rem' }}>
-                                {entry.calories} kcal
-                              </span>
-                              <button
-                                type="button"
-                                className="icon-btn"
-                                aria-label={`Delete ${entry.name}`}
-                                onClick={() => onDeleteLogEntry(entry.id)}
-                              >
-                                <Trash2 size={15} />
-                              </button>
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>

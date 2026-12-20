@@ -6,11 +6,11 @@
 
 alter table public.user_state enable row level security;
 
-create policy ""user_state_select_own"" on public.user_state
+create policy "user_state_select_own" on public.user_state
   for select using (auth.uid() = user_id);
 
-create policy ""user_state_insert_own"" on public.user_state
+create policy "user_state_insert_own" on public.user_state
   for insert with check (auth.uid() = user_id);
 
-create policy ""user_state_update_own"" on public.user_state
+create policy "user_state_update_own" on public.user_state
   for update using (auth.uid() = user_id);

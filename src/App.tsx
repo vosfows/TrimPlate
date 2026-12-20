@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, Flame, PlusCircle, User } from 'lucide-react';
+import { CalendarDays, Flame, Leaf, PlusCircle, User } from 'lucide-react';
 import { LogFoodScreen } from './components/LogFoodScreen';
 import { MealPlanScreen } from './components/MealPlanScreen';
 import { OnboardingWizard } from './components/OnboardingWizard';
@@ -17,7 +17,7 @@ import {
 } from './engine/foodLog';
 import { generateDailyMealPlan, swapMealInPlan } from './engine/mealPlanner';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
-import { fetchRemoteState, pushRemoteState, resolveInitialSync } from './sync/userStateSync';
+import { fetchRemoteState, isValidAppState, pushRemoteState, resolveInitialSync } from './sync/userStateSync';
 import {
   formatDateKey,
   getLocalModeChosen,
@@ -29,6 +29,7 @@ import {
 import type {
   AppState,
   FoodCatalogItem,
+  FoodLogEntry,
   MealSlot,
   PlannedMeal,
   UserProfile,
@@ -52,6 +53,7 @@ export default function App() {
   const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
   const [logSlot, setLogSlot] = useState<MealSlot>(() => inferMealSlotByTime());
   const [toast, setToast] = useState<string | null>(null);
+  const [lastDeletedEntry, setLastDeletedEntry] = useState<FoodLogEntry | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
@@ -80,7 +82,10 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 2600);
+    const timer = window.setTimeout(() => {
+      setToast(null);
+      setLastDeletedEntry(null);
+    }, 3600);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
@@ -217,6 +222,39 @@ export default function App() {
         : [],
     [state.foodLogs, nutritionPlan, todayKey]
   );
+
+  const yesterdayKey = useMemo(
+    () => shiftDateKey(selectedDateKey, -1),
+    [selectedDateKey]
+  );
+
+  const hasYesterdayLogs = useMemo(
+    () => state.foodLogs.some((entry) => entry.dateKey === yesterdayKey),
+    [state.foodLogs, yesterdayKey]
+  );
+
+  const recentFoods = useMemo<FoodCatalogItem[]>(() => {
+    const seen = new Set<string>();
+    const items: FoodCatalogItem[] = [];
+    for (let i = state.foodLogs.length - 1; i >= 0 && items.length < 8; i--) {
+      const entry = state.foodLogs[i];
+      const key = entry.name.trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      const qty = entry.quantity > 0 ? entry.quantity : 1;
+      items.push({
+        id: `recent-${key}`,
+        name: entry.name,
+        category: 'Custom',
+        calories: Math.round(entry.calories / qty),
+        proteinG: Math.round(entry.proteinG / qty),
+        carbsG: Math.round(entry.carbsG / qty),
+        fatG: Math.round(entry.fatG / qty),
+        servingLabel: entry.servingLabel,
+      });
+    }
+    return items;
+  }, [state.foodLogs]);
 
   const handleCompleteOnboarding = (newProfile: UserProfile) => {
     const planCalc = calculateNutritionPlan(newProfile);
@@ -362,12 +400,97 @@ export default function App() {
     showToast(`Logged ${entry.name} (+${entry.calories} kcal)`);
   };
 
+  const handleUpdateLogEntry = (
+    id: string,
+    updates: { quantity: number; mealSlot: MealSlot }
+  ) => {
+    setState((prev) => ({
+      ...prev,
+      foodLogs: prev.foodLogs.map((item) => {
+        if (item.id !== id) return item;
+        const oldQty = item.quantity > 0 ? item.quantity : 1;
+        const ratio = updates.quantity / oldQty;
+        return {
+          ...item,
+          quantity: updates.quantity,
+          mealSlot: updates.mealSlot,
+          calories: Math.round(item.calories * ratio),
+          proteinG: Math.round(item.proteinG * ratio),
+          carbsG: Math.round(item.carbsG * ratio),
+          fatG: Math.round(item.fatG * ratio),
+        };
+      }),
+    }));
+    setLastDeletedEntry(null);
+    showToast('Updated food entry');
+  };
+
   const handleDeleteLogEntry = (id: string) => {
+    const target = state.foodLogs.find((item) => item.id === id) ?? null;
     setState((prev) => ({
       ...prev,
       foodLogs: prev.foodLogs.filter((item) => item.id !== id),
     }));
-    showToast('Removed food entry');
+    setLastDeletedEntry(target);
+    showToast(target ? `Removed ${target.name}` : 'Removed food entry');
+  };
+
+  const handleUndoDelete = () => {
+    if (!lastDeletedEntry) return;
+    const restored = lastDeletedEntry;
+    setState((prev) => ({
+      ...prev,
+      foodLogs: [...prev.foodLogs, restored],
+    }));
+    setLastDeletedEntry(null);
+    showToast(`Restored ${restored.name}`);
+  };
+
+  const handleCopyYesterday = () => {
+    const yesterdayEntries = state.foodLogs.filter(
+      (entry) => entry.dateKey === yesterdayKey
+    );
+    if (yesterdayEntries.length === 0) return;
+    const nowIso = new Date().toISOString();
+    const copied: FoodLogEntry[] = yesterdayEntries.map((entry, idx) => ({
+      ...entry,
+      id: `copy-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+      dateKey: selectedDateKey,
+      timestamp: nowIso,
+    }));
+    setState((prev) => ({
+      ...prev,
+      foodLogs: [...prev.foodLogs, ...copied],
+    }));
+    setLastDeletedEntry(null);
+    showToast(`Copied ${copied.length} items from yesterday`);
+  };
+
+  const handleExportBackup = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `trimplate-backup-${todayKey}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Backup downloaded');
+  };
+
+  const handleImportBackup = (jsonText: string) => {
+    try {
+      const parsed: unknown = JSON.parse(jsonText);
+      if (!isValidAppState(parsed)) {
+        showToast('Invalid backup file format');
+        return;
+      }
+      setState(parsed);
+      showToast('Backup restored!');
+    } catch {
+      showToast('Could not read backup JSON');
+    }
   };
 
   const handleShufflePlan = () => {
@@ -503,7 +626,7 @@ export default function App() {
         <div className="app-shell" style={{ justifyContent: 'center', padding: 24 }}>
           <div className="card" style={{ textAlign: 'center', padding: 28 }}>
             <div className="welcome-mark" style={{ margin: '0 auto 12px' }} aria-hidden="true">
-              <span style={{ fontSize: 24 }}>??</span>
+              <Leaf size={26} />
             </div>
             <h2 style={{ margin: 0, fontSize: '1.2rem' }}>Loading your account</h2>
             <p className="screen-subtitle" style={{ marginTop: 8 }}>
@@ -545,7 +668,10 @@ export default function App() {
               waterGlasses={state.waterGlassesByDate[selectedDateKey] ?? 0}
               onAdjustWater={handleAdjustWater}
               onLogPlannedMeal={handleLogPlannedMeal}
+              onUpdateLogEntry={handleUpdateLogEntry}
               onDeleteLogEntry={handleDeleteLogEntry}
+              hasYesterdayLogs={hasYesterdayLogs}
+              onCopyYesterday={handleCopyYesterday}
               onOpenLogFood={(slot) => {
                 if (slot) setLogSlot(slot);
                 setActiveTab('log');
@@ -570,6 +696,7 @@ export default function App() {
             <LogFoodScreen
               initialSlot={logSlot}
               customFoods={state.customFoods}
+              recentFoods={recentFoods}
               todayCalories={dailyTotals.calories}
               targetCalories={nutritionPlan.calories}
               onLogCatalogFood={handleLogCatalogFood}
@@ -594,13 +721,38 @@ export default function App() {
               onSignOut={handleSignOut}
               onSaveProfile={handleSaveProfile}
               onLogWeight={handleLogWeight}
+              onExportBackup={handleExportBackup}
+              onImportBackup={handleImportBackup}
             />
           )}
         </main>
 
         {toast && (
-          <div className="toast" role="status" aria-live="polite">
-            {toast}
+          <div
+            className="toast"
+            role="status"
+            aria-live="polite"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}
+          >
+            <span>{toast}</span>
+            {lastDeletedEntry && (
+              <button
+                type="button"
+                onClick={handleUndoDelete}
+                style={{
+                  background: 'rgba(255,255,255,0.18)',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: 999,
+                  padding: '4px 10px',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Undo
+              </button>
+            )}
           </div>
         )}
 

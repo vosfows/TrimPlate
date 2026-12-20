@@ -97,6 +97,22 @@ describe('TrimPlate App end-to-end user flows', () => {
       String(expectedTotal - 105)
     );
 
+    // Undo delete restores Banana (+105 kcal)
+    fireEvent.click(screen.getByRole('button', { name: /^Undo$/i }));
+    expect(screen.getByTestId('calories-consumed')).toHaveTextContent(
+      String(expectedTotal)
+    );
+
+    // Edit Banana servings from 1 to 2 -> total increases by another 105 kcal
+    fireEvent.click(screen.getByRole('button', { name: /Edit Banana/i }));
+    fireEvent.change(screen.getByLabelText(/Edit servings for Banana/i), {
+      target: { value: '2' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+    expect(screen.getByTestId('calories-consumed')).toHaveTextContent(
+      String(expectedTotal + 105)
+    );
+
     // Edit profile to change target weight from 72 to 82 (maintenance) -> daily calories rise
     fireEvent.click(screen.getByRole('button', { name: /Profile/i }));
     fireEvent.change(screen.getByLabelText(/Target \(kg\)/i), {
