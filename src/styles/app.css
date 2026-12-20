@@ -1078,3 +1078,328 @@ select {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* =========================================================
+   Responsive Layout Helpers (Mobile default -> Tablet -> Desktop)
+   ========================================================= */
+.sidebar-brand {
+  display: none;
+}
+
+.today-grid,
+.today-col-main,
+.today-col-log,
+.profile-grid,
+.profile-col-summary,
+.meal-plan-grid,
+.welcome-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Tablet (768px – 1023px) */
+@media (min-width: 768px) {
+  .app-shell {
+    max-width: 780px;
+  }
+
+  .app-shell--onboarding {
+    max-width: 600px;
+  }
+
+  .app-main {
+    padding: 20px 24px calc(var(--nav-height) + 44px + env(safe-area-inset-bottom));
+    gap: 16px;
+  }
+
+  .bottom-nav {
+    max-width: 780px;
+  }
+
+  .meal-plan-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+
+  .food-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .welcome-shell {
+    max-width: 560px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 36px 24px;
+  }
+}
+
+/* Desktop (1024px+) */
+@media (min-width: 1024px) {
+  .app-viewport {
+    padding: 0;
+  }
+
+  .app-shell--app {
+    max-width: 1280px;
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .app-shell--app .app-main {
+    flex: 1;
+    min-width: 0;
+    padding: 28px 32px 48px;
+    gap: 18px;
+  }
+
+  .app-shell--app .bottom-nav {
+    position: sticky;
+    top: 0;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    order: -1;
+    width: 248px;
+    max-width: 248px;
+    flex-shrink: 0;
+    height: 100dvh;
+    padding: 24px 16px;
+    border-top: none;
+    border-right: 1px solid var(--border);
+    background: var(--card);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .app-shell--app .sidebar-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 18px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sidebar-logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    background: var(--primary);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .sidebar-title {
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .sidebar-sub {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .sidebar-kcal-pill {
+    background: var(--card-subtle);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .sidebar-kcal-pill strong {
+    font-size: 0.92rem;
+    color: var(--primary-dark);
+  }
+
+  .app-shell--app .nav-item {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 13px;
+    font-size: 0.92rem;
+    min-height: 44px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .app-shell--app .nav-item:hover {
+    background: var(--card-subtle);
+    color: var(--text);
+  }
+
+  .app-shell--app .nav-item.active {
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+  }
+
+  .app-shell--app .nav-pill {
+    width: auto;
+    height: auto;
+    background: transparent !important;
+  }
+
+  .app-shell--app .toast {
+    bottom: 24px;
+    left: calc(50% + 124px);
+  }
+
+  .today-grid {
+    display: grid;
+    grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .profile-grid {
+    display: grid;
+    grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .app-shell--auth {
+    max-width: 960px;
+    justify-content: center;
+  }
+
+  .app-shell--auth .welcome-shell {
+    max-width: 920px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    align-items: center;
+    padding: 48px 40px;
+  }
+
+  .app-shell--auth .welcome-hero {
+    text-align: left;
+  }
+
+  .app-shell--auth .welcome-hero .screen-subtitle {
+    margin-left: 0 !important;
+  }
+
+  .app-shell--auth .welcome-divider {
+    display: none;
+  }
+}
+
+/* Download App Buttons (Android & iOS) */
+.download-app-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.download-app-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.download-btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.download-platform-btn {
+  justify-content: flex-start;
+  padding: 10px 12px;
+  gap: 9px;
+  background: var(--card);
+}
+
+.download-platform-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.download-btn-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+  flex: 1;
+  min-width: 0;
+}
+
+.download-btn-sub {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.download-btn-main {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.download-btn-icon {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.download-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.82rem;
+}
+
+.download-guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.download-guide-close {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.download-guide-steps {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.4;
+}

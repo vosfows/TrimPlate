@@ -95,7 +95,7 @@ export function MealPlanScreen({
         )}
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="meal-plan-grid">
         {mealPlan.slots.map((slot) => {
           const planned = mealPlan.meals[slot];
           if (!planned) return null;

@@ -1,5 +1,6 @@
 ﻿import { useState } from 'react';
 import { Eye, EyeOff, Leaf, LogIn, Mail, ShieldCheck, Smartphone, UserPlus } from 'lucide-react';
+import { DownloadAppButtons } from './DownloadAppButtons';
 
 interface WelcomeScreenProps {
   onContinueLocal: () => void;
@@ -34,36 +35,40 @@ export function WelcomeScreen({
 
   return (
     <div className="welcome-shell">
-      <div className="welcome-hero">
-        <div className="welcome-mark" aria-hidden="true">
-          <Leaf size={28} />
-        </div>
-        <p className="welcome-eyebrow">Your daily food companion</p>
-        <h1 className="screen-title" style={{ fontSize: '2rem', marginTop: 6 }}>TrimPlate</h1>
-        <p className="screen-subtitle" style={{ maxWidth: 320, margin: '8px auto 0' }}>
-          Plan meals, log food, and hit your calorie goal — built for real life.
-        </p>
-      </div>
-
-      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div className="welcome-feature">
-          <Smartphone size={18} color="var(--primary)" />
-          <div>
-            <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Works on this device</div>
-            <div className="field-hint">No account needed. Your data stays on your device.</div>
+      <div className="welcome-intro">
+        <div className="welcome-hero">
+          <div className="welcome-mark" aria-hidden="true">
+            <Leaf size={28} />
           </div>
-        </div>
-        <div className="welcome-feature">
-          <ShieldCheck size={18} color="var(--primary)" />
-          <div>
-            <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Optional cloud sync</div>
-            <div className="field-hint">Sign in to back up and sync across devices.</div>
-          </div>
+          <p className="welcome-eyebrow">Your daily food companion</p>
+          <h1 className="screen-title" style={{ fontSize: '2rem', marginTop: 6 }}>TrimPlate</h1>
+          <p className="screen-subtitle" style={{ maxWidth: 320, margin: '8px auto 0' }}>
+            Plan meals, log food, and hit your calorie goal — built for real life.
+          </p>
         </div>
 
-        <button type="button" className="btn btn-primary btn-block" onClick={onContinueLocal}>
-          Continue on this device
-        </button>
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="welcome-feature">
+            <Smartphone size={18} color="var(--primary)" />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Works on this device</div>
+              <div className="field-hint">No account needed. Your data stays on your device.</div>
+            </div>
+          </div>
+          <div className="welcome-feature">
+            <ShieldCheck size={18} color="var(--primary)" />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Optional cloud sync</div>
+              <div className="field-hint">Sign in to back up and sync across devices.</div>
+            </div>
+          </div>
+
+          <button type="button" className="btn btn-primary btn-block" onClick={onContinueLocal}>
+            Continue on this device
+          </button>
+        </div>
+
+        <DownloadAppButtons />
       </div>
 
       <div className="welcome-divider"><span>or sign in for cloud sync</span></div>

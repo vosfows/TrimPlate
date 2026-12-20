@@ -605,7 +605,7 @@ export default function App() {
   if (!profile && !localMode) {
     return (
       <div className="app-viewport">
-        <div className="app-shell">
+        <div className="app-shell app-shell--auth">
           <WelcomeScreen
             onContinueLocal={handleContinueLocal}
             onSignIn={handleSignIn}
@@ -641,7 +641,7 @@ export default function App() {
   if (!profile || !nutritionPlan || !activeMealPlan || !dailyProgress) {
     return (
       <div className="app-viewport">
-        <div className="app-shell">
+        <div className="app-shell app-shell--onboarding">
           <OnboardingWizard onComplete={handleCompleteOnboarding} />
         </div>
       </div>
@@ -650,7 +650,7 @@ export default function App() {
 
   return (
     <div className="app-viewport">
-      <div className="app-shell">
+      <div className="app-shell app-shell--app">
         <main className="app-main">
           {activeTab === 'today' && (
             <TodayScreen
@@ -757,6 +757,24 @@ export default function App() {
         )}
 
         <nav className="bottom-nav" aria-label="Primary navigation">
+          <div className="sidebar-brand" aria-hidden="true">
+            <div className="sidebar-brand-row">
+              <div className="sidebar-logo">
+                <Leaf size={20} />
+              </div>
+              <div>
+                <div className="sidebar-title">TrimPlate</div>
+                <div className="sidebar-sub">{profile.name}</div>
+              </div>
+            </div>
+            <div className="sidebar-kcal-pill">
+              <span>Today</span>
+              <strong>
+                {dailyProgress.consumedCalories} / {dailyProgress.targetCalories} kcal
+              </strong>
+            </div>
+          </div>
+
           <button
             type="button"
             className={`nav-item ${activeTab === 'today' ? 'active' : ''}`}

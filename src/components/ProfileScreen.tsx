@@ -210,7 +210,9 @@ export function ProfileScreen({
         </div>
       </div>
 
-      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="profile-grid">
+        <div className="profile-col-summary">
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="section-heading" style={{ margin: 0 }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <UserRound size={17} color="var(--primary)" />
@@ -460,10 +462,11 @@ export function ProfileScreen({
           </div>
         )}
       </div>
+        </div>
 
       {/* Editable Profile Form */}
       <form
-        className="card"
+        className="card profile-col-form"
         style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
         onSubmit={handleSave}
       >
@@ -731,6 +734,7 @@ export function ProfileScreen({
           Save Profile &amp; Refresh Plan
         </button>
       </form>
+      </div>
     </>
   );
 }

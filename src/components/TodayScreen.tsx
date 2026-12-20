@@ -166,7 +166,9 @@ export function TodayScreen({
         </button>
       </div>
 
-      <div className="card calorie-hero">
+      <div className="today-grid">
+        <div className="today-col-main">
+          <div className="card calorie-hero">
         <div className="calorie-ring-row">
           <CalorieRing progress={dailyProgress} />
 
@@ -386,9 +388,10 @@ export function TodayScreen({
           </div>
         )}
       </div>
+        </div>
 
       {/* Logged Foods Breakdown */}
-      <div>
+      <div className="today-col-log">
         <div className="section-heading">
           <span>What You Ate ({dailyTotals.itemCount} items)</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -554,6 +557,7 @@ export function TodayScreen({
             );
           })}
         </div>
+      </div>
       </div>
     </>
   );

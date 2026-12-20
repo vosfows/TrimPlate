@@ -13,6 +13,8 @@ describe('Welcome gate', () => {
     const passwordInput = screen.getByLabelText(/^password$/i);
     expect(passwordInput).toHaveAttribute('type', 'password');
     expect(screen.getByRole('button', { name: /show password/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /android/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /ios/i })).toBeInTheDocument();
   });
 
   it('continue on this device goes to onboarding wizard', () => {
